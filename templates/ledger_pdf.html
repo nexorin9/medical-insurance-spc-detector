@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>医保结算异常台账</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", "SimHei", "Arial", sans-serif;
+            font-size: 12px;
+            margin: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #1a73e8;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 11px;
+            margin-bottom: 20px;
+        }
+        .summary {
+            background-color: #f5f7fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .summary-item {
+            display: inline-block;
+            margin-right: 20px;
+        }
+        .summary-label {
+            color: #666;
+        }
+        .summary-value {
+            font-weight: bold;
+            color: #1a73e8;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 6px;
+            text-align: left;
+        }
+        th {
+            background-color: #1a73e8;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .severity-red {
+            color: #e53935;
+            font-weight: bold;
+        }
+        .severity-yellow {
+            color: #f9a825;
+            font-weight: bold;
+        }
+        .severity-blue {
+            color: #0288d1;
+            font-weight: bold;
+        }
+        .type-mean_shift {
+            color: #e53935;
+        }
+        .type-variance_increase {
+            color: #f9a825;
+        }
+        .type-trend {
+            color: #0288d1;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: right;
+            color: #999;
+            font-size: 10px;
+        }
+        @page {
+            size: A4 landscape;
+            margin: 15mm;
+        }
+    </style>
+</head>
+<body>
+    <h1>医保结算异常台账</h1>
+    <div class="subtitle">基于SPC控制图分析的异常检测报告</div>
+
+    <div class="summary">
+        <span class="summary-item">
+            <span class="summary-label">科室数量：</span>
+            <span class="summary-value">{{ summary.total_departments }}</span>
+        </span>
+        <span class="summary-item">
+            <span class="summary-label">异常总数：</span>
+            <span class="summary-value">{{ summary.total_anomalies }}</span>
+        </span>
+        <span class="summary-item">
+            <span class="summary-label">红牌预警：</span>
+            <span class="summary-value severity-red">{{ summary.anomaly_by_severity.red | default(0) }}</span>
+        </span>
+        <span class="summary-item">
+            <span class="summary-label">黄牌预警：</span>
+            <span class="summary-value severity-yellow">{{ summary.anomaly_by_severity.yellow | default(0) }}</span>
+        </span>
+        <span class="summary-item">
+            <span class="summary-label">蓝牌预警：</span>
+            <span class="summary-value severity-blue">{{ summary.anomaly_by_severity.blue | default(0) }}</span>
+        </span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>科室/医生</th>
+                <th>异常类型</th>
+                <th>涉及月份</th>
+                <th>偏移程度</th>
+                <th>严重等级</th>
+                <th>P值</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in ledger %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ item.name }}</td>
+                <td class="type-{{ item.type }}">{{ item.type_display }}</td>
+                <td>{{ item.months }}</td>
+                <td>{{ item.shift_degree_display }}</td>
+                <td class="severity-{{ item.severity }}">{{ item.severity_display }}</td>
+                <td>{{ item.p_value_display }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="footer">
+        生成时间：{{ generated_at }}
+    </div>
+</body>
+</html>

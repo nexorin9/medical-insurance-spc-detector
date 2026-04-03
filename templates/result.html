@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分析结果 - 医保结算SPC异常检测</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #1a73e8;
+            --primary-blue-dark: #1557b0;
+            --danger-red: #e53935;
+            --warning-yellow: #f9a825;
+            --info-blue: #0288d1;
+            --success-green: #43a047;
+            --bg-light: #f5f7fa;
+            --border-color: #e0e4e8;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", "PingFang SC", sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar-custom {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.3);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .card-custom {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            background: #fff;
+        }
+
+        .section-title {
+            color: var(--primary-blue);
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--primary-blue);
+            display: inline-block;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            background: linear-gradient(135deg, #f8fbff 0%, #e8f0fe 100%);
+            border-radius: 10px;
+            padding: 1.25rem;
+            text-align: center;
+            border: 1px solid #c2d9f8;
+        }
+
+        .stats-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+
+        .stats-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.25rem;
+        }
+
+        /* Table */
+        .table-custom {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .table-custom thead th {
+            background: linear-gradient(135deg, #f8fbff 0%, #f0f5ff 100%);
+            color: #333;
+            font-weight: 600;
+            border-bottom: 2px solid var(--primary-blue);
+            padding: 0.85rem 0.75rem;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .table-custom tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        .table-custom tbody tr:hover {
+            background-color: #f8fbff;
+        }
+
+        .table-custom tbody td {
+            padding: 0.75rem;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Severity Badges */
+        .severity-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+            min-width: 50px;
+        }
+
+        .severity-red {
+            background-color: #ffebee;
+            color: var(--danger-red);
+            border: 1px solid var(--danger-red);
+        }
+
+        .severity-yellow {
+            background-color: #fff8e1;
+            color: #f57f17;
+            border: 1px solid var(--warning-yellow);
+        }
+
+        .severity-blue {
+            background-color: #e3f2fd;
+            color: var(--info-blue);
+            border: 1px solid var(--info-blue);
+        }
+
+        /* Anomaly Type Badges */
+        .anomaly-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .anomaly-mean-shift {
+            background-color: #fce4ec;
+            color: #c2185b;
+        }
+
+        .anomaly-variance {
+            background-color: #fff3e0;
+            color: #e65100;
+        }
+
+        .anomaly-trend {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: #fff;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+
+        .chart-img {
+            width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fbff;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-title {
+            font-weight: 600;
+            color: var(--primary-blue);
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .filter-group {
+            margin-bottom: 0.75rem;
+        }
+
+        .filter-label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Tabs */
+        .nav-tabs-custom {
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .nav-tabs-custom .nav-link {
+            border: none;
+            color: #666;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tabs-custom .nav-link:hover {
+            color: var(--primary-blue);
+            border-color: transparent;
+        }
+
+        .nav-tabs-custom .nav-link.active {
+            color: var(--primary-blue);
+            background: transparent;
+            border-bottom: 3px solid var(--primary-blue);
+        }
+
+        /* Download Buttons */
+        .btn-download {
+            border-radius: 8px;
+            padding: 0.6rem 1.2rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #ccc;
+        }
+
+        /* Chart Navigation */
+        .chart-nav {
+            background: #f8fbff;
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .chart-nav-item {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+        }
+
+        .chart-nav-item:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        .chart-nav-item.active {
+            background: var(--primary-blue);
+            color: #fff;
+            border-color: var(--primary-blue);
+        }
+
+        .chart-nav-item .badge {
+            font-size: 0.7rem;
+            margin-left: 0.25rem;
+        }
+
+        .chart-nav-item .badge.bg-danger {
+            background-color: var(--danger-red) !important;
+        }
+
+        .chart-nav-item .badge.bg-warning {
+            background-color: #f9a825 !important;
+        }
+
+        .chart-nav-item .badge.bg-info {
+            background-color: var(--info-blue) !important;
+        }
+
+        /* Footer */
+        .footer-custom {
+            text-align: center;
+            padding: 1.5rem;
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem 0.5rem;
+            }
+
+            .table-custom {
+                font-size: 0.85rem;
+            }
+
+            .table-custom thead th,
+            .table-custom tbody td {
+                padding: 0.5rem;
+            }
+
+            .chart-nav-item {
+                display: block;
+                margin-right: 0;
+                margin-bottom: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-shield-check me-2"></i>医保结算SPC异常检测
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="bi bi-house-door me-1"></i>返回首页
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/demo">
+                            <i class="bi bi-play-circle me-1"></i>演示
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Header -->
+        <div class="card-custom p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h4 class="section-title mb-2">
+                        <i class="bi bi-clipboard-data me-2"></i>分析结果详情
+                    </h4>
+                    <p class="text-muted mb-0" id="analysisTime">分析时间: -</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button id="btnExportCsv" class="btn btn-success btn-download">
+                        <i class="bi bi-file-earmark-spreadsheet me-2"></i>导出CSV
+                    </button>
+                    <button id="btnExportJson" class="btn btn-info btn-download text-white">
+                        <i class="bi bi-file-earmark-code me-2"></i>导出JSON
+                    </button>
+                    <button id="btnPrint" class="btn btn-outline-secondary btn-download">
+                        <i class="bi bi-printer me-2"></i>打印
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="row mb-4" id="statsRow">
+            <div class="col-6 col-md-3 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number" id="statDepts">-</div>
+                    <div class="stats-label">科室数量</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-danger" id="statAnomalies">-</div>
+                    <div class="stats-label">异常总数</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number" id="statRed">-</div>
+                    <div class="stats-label" style="color: var(--danger-red);">红色预警</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number" id="statYellow">-</div>
+                    <div class="stats-label" style="color: #f57f17;">黄色预警</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number" id="statBlue">-</div>
+                    <div class="stats-label" style="color: var(--info-blue);">蓝色关注</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Anomaly Distribution -->
+        <div class="card-custom p-4 mb-4">
+            <h5 class="section-title mb-3">
+                <i class="bi bi-pie-chart me-2"></i>异常类型分布
+            </h5>
+            <div class="row" id="anomalyDistribution">
+                <div class="col-md-4 mb-3">
+                    <div class="d-flex align-items-center p-3" style="background: #fce4ec; border-radius: 8px;">
+                        <i class="bi bi-arrow-left-right me-3" style="font-size: 1.5rem; color: #c2185b;"></i>
+                        <div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: #c2185b;" id="countMeanShift">0</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">均值漂移</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="d-flex align-items-center p-3" style="background: #fff3e0; border-radius: 8px;">
+                        <i class="bi bi-graph-up-arrow me-3" style="font-size: 1.5rem; color: #e65100;"></i>
+                        <div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: #e65100;" id="countVariance">0</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">方差增大</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="d-flex align-items-center p-3" style="background: #e8f5e9; border-radius: 8px;">
+                        <i class="bi bi-trending-up me-3" style="font-size: 1.5rem; color: #2e7d32;"></i>
+                        <div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: #2e7d32;" id="countTrend">0</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">趋势异常</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs nav-tabs-custom mb-3" id="resultTabs">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#ledgerTab">
+                    <i class="bi bi-list-ul me-1"></i>异常台账
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#chartsTab">
+                    <i class="bi bi-bar-chart me-1"></i>控制图
+                </a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Ledger Tab -->
+            <div class="tab-pane fade show active" id="ledgerTab">
+                <!-- Filter Section -->
+                <div class="filter-section">
+                    <div class="filter-title">
+                        <i class="bi bi-funnel me-1"></i>筛选条件
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="filter-group">
+                                <div class="filter-label">异常类型</div>
+                                <select id="filterType" class="form-select form-select-sm">
+                                    <option value="">全部</option>
+                                    <option value="mean_shift">均值漂移</option>
+                                    <option value="variance_increase">方差增大</option>
+                                    <option value="trend">趋势异常</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="filter-group">
+                                <div class="filter-label">严重等级</div>
+                                <select id="filterSeverity" class="form-select form-select-sm">
+                                    <option value="">全部</option>
+                                    <option value="red">红色</option>
+                                    <option value="yellow">黄色</option>
+                                    <option value="blue">蓝色</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="filter-group">
+                                <div class="filter-label">搜索科室/医生</div>
+                                <input type="text" id="filterSearch" class="form-control form-control-sm" placeholder="输入科室或医生名称">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="filter-group">
+                                <div class="filter-label">&nbsp;</div>
+                                <button id="btnResetFilter" class="btn btn-outline-secondary btn-sm w-100">
+                                    <i class="bi bi-x-circle me-1"></i>重置
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ledger Table -->
+                <div class="card-custom p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="text-muted">
+                            共 <span id="ledgerCount">0</span> 条异常记录
+                        </div>
+                        <div>
+                            <button id="btnSortBySeverity" class="btn btn-outline-danger btn-sm me-2">
+                                <i class="bi bi-sort-down me-1"></i>按严重等级
+                            </button>
+                            <button id="btnSortByType" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-sort-down me-1"></i>按异常类型
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-custom" id="ledgerTable">
+                            <thead>
+                                <tr>
+                                    <th data-sort="name" style="cursor: pointer;">
+                                        科室/医生 <i class="bi bi-chevron-expand"></i>
+                                    </th>
+                                    <th data-sort="type" style="cursor: pointer;">
+                                        异常类型 <i class="bi bi-chevron-expand"></i>
+                                    </th>
+                                    <th data-sort="months" style="cursor: pointer;">
+                                        涉及月份 <i class="bi bi-chevron-expand"></i>
+                                    </th>
+                                    <th data-sort="shift_degree" style="cursor: pointer;">
+                                        偏移程度 <i class="bi bi-chevron-expand"></i>
+                                    </th>
+                                    <th data-sort="severity" style="cursor: pointer;">
+                                        严重等级 <i class="bi bi-chevron-expand"></i>
+                                    </th>
+                                    <th data-sort="p_value" style="cursor: pointer;">
+                                        P值 <i class="bi bi-chevron-expand"></i>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledgerBody">
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="ledgerEmpty" class="empty-state" style="display: none;">
+                        <i class="bi bi-check-circle"></i>
+                        <p class="mb-0">未检测到异常，数据运行正常</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Tab -->
+            <div class="tab-pane fade" id="chartsTab">
+                <!-- Chart Navigation -->
+                <div class="chart-nav" id="chartNav">
+                    <!-- Filled by JS -->
+                </div>
+
+                <!-- Chart Display -->
+                <div class="card-custom p-3">
+                    <div class="chart-container" id="chartDisplay">
+                        <div class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            <p>请从上方选择科室查看控制图</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer-custom">
+        <p class="mb-0">MedicalInsuranceSPCDetector - 医保结算SPC异常检测系统</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // API Base URL
+        const API_BASE = '/api';
+
+        // Global data
+        let currentData = null;
+        let filteredLedger = [];
+        let currentSort = { field: null, ascending: true };
+
+        // Initialize
+        async function init() {
+            // Try to get data from URL params or localStorage
+            const urlParams = new URLSearchParams(window.location.search);
+            const dataId = urlParams.get('id');
+
+            if (dataId && localStorage.getItem('spc_result_' + dataId)) {
+                currentData = JSON.parse(localStorage.getItem('spc_result_' + dataId));
+                displayResults(currentData);
+            } else {
+                // Try to fetch from /demo or show empty state
+                try {
+                    const response = await fetch(API_BASE + '/demo');
+                    if (response.ok) {
+                        currentData = await response.json();
+                        displayResults(currentData);
+                    }
+                } catch (e) {
+                    document.getElementById('ledgerEmpty').style.display = 'block';
+                    document.querySelector('.table-responsive').style.display = 'none';
+                }
+            }
+
+            // Setup event listeners
+            setupFilters();
+            setupSorting();
+            setupExport();
+        }
+
+        function displayResults(data) {
+            if (!data || !data.summary) return;
+
+            currentData = data;
+            filteredLedger = data.ledger || [];
+
+            // Update analysis time
+            const generatedAt = data.metadata?.generated_at || new Date().toISOString();
+            document.getElementById('analysisTime').textContent =
+                '分析时间: ' + new Date(generatedAt).toLocaleString('zh-CN');
+
+            // Summary stats
+            document.getElementById('statDepts').textContent = data.summary.total_departments || 0;
+            document.getElementById('statAnomalies').textContent = data.summary.total_anomalies || 0;
+            document.getElementById('statRed').textContent = data.summary.anomalies_by_severity?.red || 0;
+            document.getElementById('statYellow').textContent = data.summary.anomalies_by_severity?.yellow || 0;
+            document.getElementById('statBlue').textContent = data.summary.anomalies_by_severity?.blue || 0;
+
+            // Anomaly distribution
+            const byType = data.summary.anomalies_by_type || {};
+            document.getElementById('countMeanShift').textContent = byType.mean_shift || 0;
+            document.getElementById('countVariance').textContent = byType.variance_increase || 0;
+            document.getElementById('countTrend').textContent = byType.trend || 0;
+
+            // Ledger table
+            renderLedgerTable(filteredLedger);
+
+            // Chart navigation
+            renderChartNav(data.charts || []);
+        }
+
+        function renderLedgerTable(ledger) {
+            const ledgerBody = document.getElementById('ledgerBody');
+            const ledgerEmpty = document.getElementById('ledgerEmpty');
+            const tableWrapper = document.querySelector('.table-responsive');
+            const ledgerCount = document.getElementById('ledgerCount');
+
+            ledgerCount.textContent = ledger.length;
+
+            if (ledger.length === 0) {
+                tableWrapper.style.display = 'none';
+                ledgerEmpty.style.display = 'block';
+                return;
+            }
+
+            tableWrapper.style.display = 'block';
+            ledgerEmpty.style.display = 'none';
+
+            ledgerBody.innerHTML = '';
+            ledger.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${escapeHtml(item.name)}</strong></td>
+                    <td><span class="anomaly-badge anomaly-${item.type === 'mean_shift' ? 'mean-shift' : item.type === 'variance_increase' ? 'variance' : 'trend'}">${getAnomalyTypeName(item.type)}</span></td>
+                    <td>${escapeHtml(item.months)}</td>
+                    <td><strong>${(item.shift_degree * 100).toFixed(1)}%</strong></td>
+                    <td><span class="severity-badge severity-${item.severity}">${getSeverityName(item.severity)}</span></td>
+                    <td>${item.p_value ? item.p_value.toFixed(4) : '-'}</td>
+                `;
+                row.style.cursor = 'pointer';
+                row.addEventListener('click', () => {
+                    // Navigate to chart for this department
+                    const tab = new bootstrap.Tab(document.querySelector('#chartsTab'));
+                    tab.show();
+                    selectChartByDepartment(item.name);
+                });
+                ledgerBody.appendChild(row);
+            });
+        }
+
+        function renderChartNav(charts) {
+            const chartNav = document.getElementById('chartNav');
+            chartNav.innerHTML = '';
+
+            if (charts.length === 0) {
+                chartNav.innerHTML = '<div class="text-muted">暂无控制图数据</div>';
+                return;
+            }
+
+            charts.forEach((chart, index) => {
+                const anomalyCount = currentData.ledger?.filter(l => l.name === chart.department).length || 0;
+                const item = document.createElement('span');
+                item.className = 'chart-nav-item' + (index === 0 ? ' active' : '');
+                item.dataset.index = index;
+
+                let badge = '';
+                if (anomalyCount > 0) {
+                    const severeAnomalies = currentData.ledger?.filter(l => l.name === chart.department && l.severity === 'red').length || 0;
+                    if (severeAnomalies > 0) {
+                        badge = `<span class="badge bg-danger">${anomalyCount}</span>`;
+                    } else {
+                        badge = `<span class="badge bg-warning">${anomalyCount}</span>`;
+                    }
+                }
+
+                item.innerHTML = `${escapeHtml(chart.department)} ${badge}`;
+                item.addEventListener('click', () => selectChart(index));
+                chartNav.appendChild(item);
+            });
+
+            // Show first chart by default
+            if (charts.length > 0) {
+                selectChart(0);
+            }
+        }
+
+        function selectChart(index) {
+            // Update nav active state
+            document.querySelectorAll('.chart-nav-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            // Show chart
+            const chart = currentData.charts[index];
+            if (!chart) return;
+
+            const chartDisplay = document.getElementById('chartDisplay');
+            chartDisplay.innerHTML = `
+                <div class="chart-title">${escapeHtml(chart.department)} - X-bar/R 控制图</div>
+                <img src="data:image/png;base64,${chart.image}" alt="${escapeHtml(chart.department)} 控制图" class="chart-img">
+            `;
+        }
+
+        function selectChartByDepartment(departmentName) {
+            const charts = currentData.charts || [];
+            const index = charts.findIndex(c => c.department === departmentName);
+            if (index >= 0) {
+                selectChart(index);
+                // Update nav
+                document.querySelectorAll('.chart-nav-item').forEach((item, i) => {
+                    item.classList.toggle('active', i === index);
+                });
+            }
+        }
+
+        function setupFilters() {
+            const filterType = document.getElementById('filterType');
+            const filterSeverity = document.getElementById('filterSeverity');
+            const filterSearch = document.getElementById('filterSearch');
+            const btnResetFilter = document.getElementById('btnResetFilter');
+
+            function applyFilters() {
+                const type = filterType.value;
+                const severity = filterSeverity.value;
+                const search = filterSearch.value.toLowerCase();
+
+                filteredLedger = (currentData.ledger || []).filter(item => {
+                    if (type && item.type !== type) return false;
+                    if (severity && item.severity !== severity) return false;
+                    if (search && !item.name.toLowerCase().includes(search)) return false;
+                    return true;
+                });
+
+                renderLedgerTable(filteredLedger);
+            }
+
+            filterType.addEventListener('change', applyFilters);
+            filterSeverity.addEventListener('change', applyFilters);
+            filterSearch.addEventListener('input', applyFilters);
+            btnResetFilter.addEventListener('click', () => {
+                filterType.value = '';
+                filterSeverity.value = '';
+                filterSearch.value = '';
+                applyFilters();
+            });
+        }
+
+        function setupSorting() {
+            const btnSortBySeverity = document.getElementById('btnSortBySeverity');
+            const btnSortByType = document.getElementById('btnSortByType');
+
+            const severityOrder = { red: 0, yellow: 1, blue: 2 };
+            const typeOrder = { mean_shift: 0, variance_increase: 1, trend: 2 };
+
+            btnSortBySeverity.addEventListener('click', () => {
+                filteredLedger.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
+                renderLedgerTable(filteredLedger);
+            });
+
+            btnSortByType.addEventListener('click', () => {
+                filteredLedger.sort((a, b) => typeOrder[a.type] - typeOrder[b.type]);
+                renderLedgerTable(filteredLedger);
+            });
+
+            // Column header sorting
+            document.querySelectorAll('#ledgerTable thead th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const field = th.dataset.sort;
+                    if (currentSort.field === field) {
+                        currentSort.ascending = !currentSort.ascending;
+                    } else {
+                        currentSort.field = field;
+                        currentSort.ascending = true;
+                    }
+
+                    filteredLedger.sort((a, b) => {
+                        let aVal = a[field];
+                        let bVal = b[field];
+
+                        if (field === 'shift_degree' || field === 'p_value') {
+                            aVal = aVal || 0;
+                            bVal = bVal || 0;
+                        }
+
+                        if (aVal < bVal) return currentSort.ascending ? -1 : 1;
+                        if (aVal > bVal) return currentSort.ascending ? 1 : -1;
+                        return 0;
+                    });
+
+                    renderLedgerTable(filteredLedger);
+                });
+            });
+        }
+
+        function setupExport() {
+            document.getElementById('btnExportCsv').addEventListener('click', () => {
+                if (currentData && currentData.download_urls && currentData.download_urls.ledger_csv) {
+                    window.open(currentData.download_urls.ledger_csv, '_blank');
+                }
+            });
+
+            document.getElementById('btnExportJson').addEventListener('click', () => {
+                if (currentData && currentData.download_urls && currentData.download_urls.report_json) {
+                    window.open(currentData.download_urls.report_json, '_blank');
+                }
+            });
+
+            document.getElementById('btnPrint').addEventListener('click', () => {
+                window.print();
+            });
+        }
+
+        function getAnomalyTypeName(type) {
+            const names = {
+                'mean_shift': '均值漂移',
+                'variance_increase': '方差增大',
+                'trend': '趋势异常'
+            };
+            return names[type] || type;
+        }
+
+        function getSeverityName(severity) {
+            const names = {
+                'red': '红',
+                'yellow': '黄',
+                'blue': '蓝'
+            };
+            return names[severity] || severity;
+        }
+
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return text;
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
